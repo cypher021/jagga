@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#8d1228"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Jagga"><style>body{margin:0}[hidden]{display:none!important}</style></head><body><title>Jagga AR board game</title>
-<meta name="claude:search" content="A 3D property-trading board game set in Nepal, for two to four players on one device, with computer opponents. Players roll dice, buy places, collect rent, build houses, auction and trade, similar to classic landlord board games. It has an augmented reality mode that shows the board on a real table through the camera. Realistic wooden board with snowy peaks, a flowing river, a brick pagoda, tumbling dice and light that follows the time of day.">
+<meta name="claude:search" content="A 3D property-trading board game set in Nepal, for two to four players on one device or online in a shared room, with computer opponents. Players roll dice, buy places, collect rent, build houses, auction and trade, similar to classic landlord board games. It has an augmented reality mode that shows the board on a real table through the camera. Realistic wooden board with snowy peaks, a flowing river, a brick pagoda, tumbling dice and light that follows the time of day.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;800&family=Yatra+One&display=swap" rel="stylesheet">
 <style>
@@ -28,14 +28,14 @@ claude-header button.ar{background:var(--paper);color:var(--red)}
 #pl div.on{opacity:1;box-shadow:0 0 0 3px var(--gold)}
 #pl div.out{opacity:.4;text-decoration:line-through}
 #pl span{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#pl b{font-size:18px;line-height:1.1;font-variant-numeric:tabular-nums}
-#dock,#start,#sheet{background:var(--paper);border-radius:16px;box-shadow:0 10px 30px #2a000a80;width:100%;max-width:560px;margin-inline:auto;padding:14px}
+#pl b{display:block;white-space:nowrap;font-size:clamp(14px,4.1vw,18px);line-height:1.1;font-variant-numeric:tabular-nums}
+#dock,#start,#lobby,#sheet{background:var(--paper);border-radius:16px;box-shadow:0 10px 30px #2a000a80;width:100%;max-width:560px;margin-inline:auto;padding:14px}
 #dock p{margin:0 0 10px}
 #dock small{display:block;font-size:14px;color:var(--soft);margin-bottom:2px}
 .row{display:flex;flex-wrap:wrap;gap:8px}.row>*{flex:1 1 auto}
-#start{max-height:62%;overflow:auto}
+#start,#lobby{max-height:62%;overflow:auto}#lobby p{margin:0 0 10px}#lobby ul{margin:10px 0;padding-left:20px}#lobby .code{font:800 34px/1 Mukta,sans-serif;letter-spacing:.06em}#lobby label input,#lobby label select{flex:1}#sheet a{overflow-wrap:anywhere}
 #start p{margin:0 0 10px}
-#start label,#sheet label{display:flex;align-items:center;gap:8px}
+#start label,#lobby label,#sheet label{display:flex;align-items:center;gap:8px}
 .seat{display:grid;grid-template-columns:14px minmax(0,1fr) 132px;gap:8px;align-items:center;margin-bottom:8px}
 .seat i{height:44px;border-radius:6px;background:var(--c)}
 input,select{width:100%;min-height:44px;border:1px solid #bda9ab;border-radius:10px;background:#fff;padding:6px 10px}
@@ -67,8 +67,9 @@ input[type=checkbox]{width:22px;min-height:22px;flex:none;accent-color:var(--blu
     <p><b>Buy land across Nepal, build on it, and collect rent until your rivals run out of money.</b></p>
     <div id="seats"></div>
     <label for="len">Length <select id="len"><option value="20">Quick: richest after 20 rounds</option><option value="40">Standard: richest after 40 rounds</option><option value="0">Classic: last one standing</option></select></label>
-    <div class="row" style="margin-top:10px"><button type="button" id="cont" hidden>Continue last game</button><button class="go" id="new">Start new game</button></div>
+    <div class="row" style="margin-top:10px"><button type="button" id="onl">Play online</button><button type="button" id="cont" hidden>Continue last game</button><button class="go" id="new">Start new game</button></div>
   </form>
+  <form id="lobby" hidden></form>
   <div id="dock" hidden></div>
 </div>
 <div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
@@ -156,6 +157,8 @@ tradable(g,i){return!!g.own[i]&&(T[i].t!=='prop'||mates(i).every(j=>!g.own[j]?.h
 okTrade(g,f){return f.a!==f.b&&!g.players[f.b].out&&(f.give.length+f.get.length>0)&&f.give.every(i=>g.own[i]?.o===f.a&&A.tradable(g,i))&&f.get.every(i=>g.own[i]?.o===f.b&&A.tradable(g,i))&&(f.cash>=0?g.players[f.a].cash>=f.cash:g.players[f.b].cash>=-f.cash)},
 trade(g,f){if(!A.okTrade(g,f))return false;f.give.forEach(i=>g.own[i].o=f.b);f.get.forEach(i=>g.own[i].o=f.a);g.players[f.a].cash-=f.cash;g.players[f.b].cash+=f.cash;
   const l=x=>x.map(i=>T[i].n).join(', ');say(g,`${g.players[f.a].n} and ${g.players[f.b].n} trade: ${[l(f.give),l(f.get),f.cash?`Rs ${Math.abs(f.cash)}`:''].filter(Boolean).join(' / ')}.`);return true}};
+A.offer=(g,f)=>{const[p,q]=[g.players[f.a],g.players[f.b]];if(!A.okTrade(g,f))return;if(!q.bot){g.offer=f;return say(g,`${p.n} offers ${q.n} a trade.`)}if(likes(g,f))A.trade(g,f);else say(g,`${q.n} turns down the trade.`)};
+A.answer=(g,yes)=>{const f=g.offer;g.offer=null;if(f&&!(yes&&A.trade(g,f)))say(g,`${g.players[f.b].n} turns down the trade.`)};
 const value=(g,i,p)=>{const m=mates(i).filter(j=>j!==i),h=m.filter(j=>g.own[j]?.o===p).length;return T[i].p*(g.own[i]?.m?.6:1)*(T[i].t==='prop'&&h===m.length?2.2:h?1.35:1)};
 // What player p thinks of an offer: gains, minus losses, minus the danger of completing a rival's set.
 const likes=(g,f)=>{const loss=f.get.reduce((s,i)=>s+Math.max(value(g,i,f.b),value(g,i,f.a)*.8),0),gain=f.give.reduce((s,i)=>s+value(g,i,f.b),0)+f.cash;return gain>=loss*1.05};
@@ -427,7 +430,7 @@ canvas.addEventListener('wheel',e=>{e.preventDefault();const k=Math.exp(e.deltaY
 
 let perms=null,pst={};(async()=>{try{perms=await window.claude?.use?.('permissions');if(perms)pst=await perms.state()||{}}catch{}})();
 let xrOK=false;navigator.xr?.isSessionSupported?.('immersive-ar').then(v=>xrOK=v,()=>{});
-async function startAR(){if(mode!=='3d')return stopAR();if(!g)begin();
+async function startAR(){if(mode!=='3d')return stopAR();if(!g){if(!$('#lobby').hidden)return toast('Start the game first, then tap Play in AR.');begin()}
   if(xrOK){try{await startXR();return}catch(e){stopAR()}}
   // iPhone asks for motion only while a tap is being handled, so this comes before any waiting.
   const D=window.DeviceOrientationEvent,mo=D?.requestPermission?D.requestPermission().catch(()=>'denied'):Promise.resolve('granted');
@@ -447,27 +450,112 @@ function stopAR(){if(ses){ses.end();return}hitSrc=null;R.xr.enabled=false;stream
 const xr=document.createElement('div');xr.id='xrroot';$('#ui').before(xr);xr.append($('#ui'),$('#veil'),$('#toast'));
 for(const s of['#top','#dock','#veil'])$(s).addEventListener('beforexrselect',e=>e.preventDefault());
 
+/* ---------- Online rooms ----------
+   The host's phone runs the rules. Everyone else sends requests and receives the new state.
+   Messages travel through two public MQTT relays at once, encrypted with a key made from the room code. */
+const SITE='https://cypher021.github.io/jagga/',RELAYS=window.JAGGA_RELAYS||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const AB='ABCDEFGHJKMNPQRSTUVWXYZ23456789',rid=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>AB[x%31]).join(''),te=new TextEncoder,td=new TextDecoder;
+const me=store.get('jagga-id')||rid(12);store.set('jagga-id',me);let net=null,sent=0;
+const local=w=>{const p=g.players[w];return net?p.id===me:!p.bot};
+function relay(url,topic,onmsg,onstate){let ws,stop=false,wait=1000,ping,up=false;const str=s=>{const b=te.encode(s);return[b.length>>8,b.length&255,...b]},pack=(h,b)=>{const l=[];let n=b.length;do{let d=n%128;n=n/128|0;l.push(n?d|128:d)}while(n);const o=new Uint8Array(1+l.length+b.length);o[0]=h;o.set(l,1);o.set(b,1+l.length);return o};
+  const set=v=>{if(up!==v){up=v;onstate()}};
+  function open(){if(stop)return;let buf=new Uint8Array(0);try{ws=new WebSocket(url,'mqtt')}catch{return}const w=ws;w.binaryType='arraybuffer';const late=setTimeout(()=>{if(!up)w.close()},9000);
+    w.onopen=()=>w.send(pack(16,[...str('MQTT'),4,2,0,50,...str('jagga'+rid(14))]));
+    w.onmessage=e=>{const d=new Uint8Array(e.data),n=new Uint8Array(buf.length+d.length);n.set(buf);n.set(d,buf.length);buf=n;
+      for(;;){let i=1,l=0,m=1,b;if(buf.length<2)return;do{if(i>=buf.length)return;b=buf[i++];l+=(b&127)*m;m*=128}while(b&128);if(buf.length<i+l)return;const h=buf[0]>>4,p=buf.slice(i,i+l);buf=buf.slice(i+l);
+        if(h===2)w.send(pack(130,[0,1,...str(topic),0]));if(h===9){clearTimeout(late);wait=1000;set(true);ping=setInterval(()=>w.readyState===1&&w.send(new Uint8Array([192,0])),25000)}if(h===3)onmsg(p.slice(2+(p[0]<<8|p[1])))}};
+    w.onclose=()=>{clearTimeout(late);clearInterval(ping);if(w!==ws)return;set(false);if(!stop)setTimeout(()=>w===ws&&open(),wait=Math.min(15000,wait*1.7))}}
+  open();return{get up(){return up},send(b){if(!up||ws.readyState!==1)return;const t=str(topic),o=new Uint8Array(t.length+b.length);o.set(t);o.set(b,t.length);ws.send(pack(48,o))},wake(){if(!stop&&ws.readyState>1){wait=1000;open()}},close(){stop=true;ws.close()}}}
+async function connect(code,host){net?.close();const hx=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',te.encode(s)))].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,24);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:te.encode('jagga-room'),iterations:100000,hash:'SHA-256'},await crypto.subtle.importKey('raw',te.encode(code),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['encrypt','decrypt']),topic='jagga1/'+await hx('topic '+code);
+  const seen=new Set;let inq=Promise.resolve(),outq=Promise.resolve();
+  const got=b=>{inq=inq.then(async()=>{let m;try{m=JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12))))}catch{return}if(!m||m.from===me||seen.has(m.i))return;seen.add(m.i);if(seen.size>600)seen.delete(seen.values().next().value);if(net===N)try{hear(m)}catch(e){console.error(e)}})};
+  const N={code,host,who:{},hostSeen:0,names:[],pend:null,q:[],send(m){const s=JSON.stringify({...m,from:me,i:rid(10)});outq=outq.then(async()=>{const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,te.encode(s))),o=new Uint8Array(12+c.length);o.set(iv);o.set(c,12);N.links.forEach(l=>l.send(o))})},get up(){return N.links.some(l=>l.up)},close(){clearInterval(N.timer);N.links.forEach(l=>l.close());N.lock?.release?.().catch(()=>{});if(net===N)net=null}};
+  N.links=RELAYS.map(u=>relay(u,topic,got,()=>{if(net===N){if(N.up)beat();refresh()}}));N.timer=setInterval(beat,4000);net=N;awake();return N}
+const awake=async()=>{try{if(net&&document.visibilityState==='visible')net.lock=await navigator.wakeLock?.request('screen')}catch{}};
+document.addEventListener('visibilitychange',()=>{if(net&&document.visibilityState==='visible'){net.links.forEach(l=>l.wake());beat();awake()}});
+addEventListener('pagehide',()=>{if(net&&!net.host)net.send({t:'bye'})});
+const clean=s=>String(s??'').replace(/[\u0000-\u001f]/g,'').trim().slice(0,14);
+function beat(){if(!net)return;const now=Date.now();
+  if(!net.host){net.send({t:'hi',name:net.name,n:g?.n??-1});return refresh(1)}
+  let ch=false;if(g)g.players.forEach(p=>{if(!p.id||p.id===me||p.bot)return;const gone=now-(net.who[p.id]?.at||net.since)>40000;if(!!p.away!==gone){p.away=gone;ch=true;say(g,gone?`${p.n} lost connection, so the computer plays for them.`:`${p.n} is back.`)}});
+  else for(const k in net.who)if(now-net.who[k].at>20000){delete net.who[k];ch=true}
+  net.send({t:'hb',n:g?.n??-1,names:lobbyNames()});if(ch){g?cast([]):0;refresh();bots()}}
+const lobbyNames=()=>g?[]:[net.name,...Object.values(net.who).map(w=>w.name)];
+const cast=ev=>{if(net?.host&&g){g.n=(g.n||0)+1;net.send({t:'st',g,ev})}};
+function hear(m){const now=Date.now();
+  if(net.host){
+    if(m.t==='hi'){const k=String(m.from);if(!net.who[k]&&Object.keys(net.who).length>=(g?12:3)){if(!g)net.send({t:'full',to:k});return}const isNew=!net.who[k];net.who[k]={name:clean(m.name)||'Guest',at:now};if(!g&&isNew)beat();if(g&&m.n!==g.n&&!(now-net.who[k].fix<2500)){net.who[k].fix=now;net.send({t:'st',g,ev:[]})}if(g?.players.some(p=>p.id===k&&p.away))beat();refresh()}
+    if(m.t==='bye'&&net.who[m.from]){if(g)net.who[m.from].at=now-30000;else delete net.who[m.from];refresh()}
+    if(m.t==='do'&&g){if(net.who[m.from])net.who[m.from].at=now;net.pend=m;take()}
+    return}
+  if(m.t==='bye'&&m.host){const N=net;net=null;N.close();store.set('jagga-joined',null);setHash('');toLobby();return lobbyMsg('The host closed the room.')}
+  if(m.t==='full'&&m.to===me&&!g){net.close();return lobbyMsg('This room already has four players.')}
+  if(m.t==='hb'){net.hostSeen=now;net.names=(Array.isArray(m.names)?m.names:[]).slice(0,4).map(clean);if(m.n===-1&&g)toLobby();refresh()}
+  if(m.t==='st'&&m.g&&Array.isArray(m.g.players)){net.hostSeen=now;if(g&&m.g.gid===g.gid&&m.g.n<=Math.max(g.n,...net.q.map(x=>x.g.n)))return;net.q.push(m);drain()}}
+// Guests: show each new state in order, with its animations
+function tidy(x){const n=v=>+v||0;for(const k of['turn','round','limit','dbl','n'])x[k]=n(x[k]);x.dice=x.dice.map(v=>clamp(n(v)|0,1,6));for(const p of x.players){p.n=clean(p.n);p.k=clamp(n(p.k)|0,0,3);p.cash=n(p.cash);p.jail=n(p.jail);p.pass=n(p.pass);p.pos=clamp(n(p.pos)|0,0,27)}for(const k in x.own)if(!T[k]?.p||!x.players[x.own[k].o])delete x.own[k];if(x.debt)x.debt.a=n(x.debt.a);if(x.auc)x.auc.bid=n(x.auc.bid);x.ev=[];return x}
+async function drain(){const N=net;if(N.run)return;N.run=true;try{while(net===N&&N.q.length){const m=N.q.shift(),first=!g||g.gid!==m.g.gid,evs=N.q.length>2||first||!Array.isArray(m.ev)?[]:m.ev;const ng=tidy(m.g);sent=0;if(first){begin(ng)}else{g=ng;busy=true;if(!$('#veil').hidden&&sheetOf!=='info')shut(true);draw();await play(evs.filter(e=>e&&typeof e==='object'));if(net!==N)return;busy=false;syncBoard();if(g.phase==='over')party();draw();if(sheetOf==='land'&&local(actor(g)))manage()}}}finally{N.run=false}if(net===N&&g?.offer)offer()}
+// Host: check that a request comes from the player who may make it, then apply it
+const MOVES={roll:1,fine:1,pass:1,buy:1,auction:1,bid:1,drop:1,build:1,sell:1,mort:1,redeem:1,settle:1,bankrupt:1,next:1,offer:1,answer:1};
+function allowed(w,f,a){if(!Object.hasOwn(MOVES,f))return false;if(g.phase==='over')return false;if(g.offer)return f==='answer'&&g.offer.b===w&&typeof a==='boolean';if(f==='answer'||actor(g)!==w)return false;
+  if(f==='bid')return[10,50,100].includes(a);if(['build','sell','mort','redeem'].includes(f))return Number.isInteger(a)&&['roll','end','debt'].includes(g.phase)&&g.own[a]?.o===w;
+  if(f==='offer'){const l=x=>Array.isArray(x)&&x.length<28&&x.every(Number.isInteger)&&new Set(x).size===x.length;return!!a&&a.a===w&&Number.isInteger(a.b)&&!!g.players[a.b]&&['roll','end','debt'].includes(g.phase)&&l(a.give)&&l(a.get)&&Number.isInteger(a.cash)}return true}
+function take(){const m=net?.pend;if(!m||busy)return;net.pend=null;const w=g.players.findIndex(p=>p.id===m.from);if(w<0||m.n!==g.n||!allowed(w,m.f,m.a)){net.send({t:'st',g:{...g,n:++g.n},ev:[]});return}doIt(m.f,m.a,true)}
+// Every move goes through here, whether it is made on this phone or sent to the host
+function doIt(f,a,remote){if(net&&!net.host){if(busy||sent)return;sent=Date.now();net.send({t:'do',f,a,n:g.n});draw();setTimeout(()=>{if(sent&&Date.now()-sent>5500){sent=0;draw();toast('That did not reach the host. Try again.')}},6000);return}
+  if(!remote&&net&&!allowed(g.players.findIndex(p=>p.id===me),f,a))return;return act(x=>A[f](x,...(a===undefined?[]:[a])))}
+/* Lobby */
+const show=id=>{for(const s of['start','lobby'])$('#'+s).hidden=s!==id};
+const lobbyMsg=s=>{show('lobby');$('#lobby').innerHTML=`<p><b>${esc(s)}</b></p><div class="row"><button type="button" data-l="out">Back</button></div>`};
+const link=()=>(window.claude?SITE:location.href.split('#')[0])+'#room-'+net.code;
+function online(code){if(window.claude)return sheet(`<h2>Play online</h2><p>Online rooms need the public version of the game. Open it in Safari or Chrome, then tap Play online there.</p><p><a href="${SITE}">${SITE}</a></p>`);
+  if(!window.crypto?.subtle||!window.WebSocket)return sheet('<h2>Play online</h2><p>This browser cannot open online rooms. Use the https:// address in an up-to-date browser.</p>');
+  show('lobby');const join=!!code;$('#lobby').innerHTML=`<p><b>${join?'You are invited to a game of Jagga.':'Play with friends, each on their own phone.'}</b></p><label for="nm">Your name <input id="nm" maxlength="14" autocomplete="nickname" value="${esc(store.get('jagga-name')||'')}"></label>${join?'':`<div class="row" style="margin-top:10px"><button type="button" class="go" data-l="host">Create a room</button></div><label for="rc" style="margin-top:14px">Room code <input id="rc" maxlength="12" autocapitalize="characters" autocomplete="off" placeholder="From your friend"></label>`}<div class="row" style="margin-top:10px"><button type="button" data-l="join" class="${join?'go':''}">Join room</button><button type="button" data-l="out">Back</button></div><p id="lm" role="status" style="margin:10px 0 0"></p>`;$('#lobby').dataset.code=code||''}
+const setHash=c=>{try{history.replaceState(null,'',c?'#room-'+c:location.pathname+location.search)}catch{}};
+async function enter(code,host,name){net?.close();const N=await connect(code,host);N.name=name;N.since=Date.now();store.set('jagga-name',name);store.set(host?'jagga-host':'jagga-joined',code);setHash(code);if(!g)roomView();beat()}
+let bn=0;function roomView(){show('lobby');const h=net.host,c=net.code;$('#lobby').innerHTML=h?`<p><b>Send this link to your friends</b></p><p class="code">${c.slice(0,4)} ${c.slice(4)}</p><div class="row"><button type="button" class="go" data-l="share">Share link</button><button type="button" data-l="copy">Copy link</button></div><ul id="who"></ul><label for="bn">Computer players <select id="bn"><option>0</option><option>1</option><option>2</option><option>3</option></select></label><label for="ln" style="margin-top:8px">Length <select id="ln">${$('#len').innerHTML}</select></label><div class="row" style="margin-top:10px"><button type="button" class="go" data-l="go" id="lgo">Start game</button><button type="button" data-l="out">Close room</button></div><p id="lm" role="status" style="margin:10px 0 0"></p>`:`<p><b>You are in room ${c.slice(0,4)} ${c.slice(4)}</b></p><ul id="who"></ul><p id="lm" role="status"></p><div class="row"><button type="button" data-l="out">Leave room</button></div>`;if(h)$('#bn').value=bn;refresh()}
+function refresh(quiet){if(!net)return;if(g){if(!busy&&(!quiet||!net.host))draw();return}if($('#lobby').hidden||!$('#who'))return;const n=net.host?lobbyNames():net.names;$('#who').innerHTML=n.map((x,i)=>`<li>${esc(x)}${i?'':' (host)'}</li>`).join('');
+  const on=Date.now()-net.hostSeen<14000;$('#lm').textContent=!net.up?'Connecting…':net.host?(n.length>1?'':'Waiting for friends to join. Keep this page open.'):on?'You are in. The game begins when the host taps Start.':'Looking for the host. They need to have the game open.';
+  if(net.host){const b=+$('#bn').value;$('#lgo').disabled=!net.up||n.length+b<2||n.length+b>4}}
+function toLobby(){g=null;busy=false;own3.clear();had=null;pieces.forEach(m=>m.visible=false);ring.visible=false;$('#dock').hidden=$('#pl').hidden=true;if(!$('#veil').hidden)shut(true);if(net)roomView();else show('start')}
+function leave(){if(net?.host&&g)store.set('jagga-game',null);if(net)net.send({t:'bye',host:net.host});store.set('jagga-joined',null);store.set('jagga-host',null);const N=net;net=null;setTimeout(()=>N?.close(),400);setHash('');$('#cont').hidden=true;toLobby()}
+$('#lobby').onchange=$('#lobby').oninput=e=>{if(e.target.id==='bn'){bn=+e.target.value;refresh()}};$('#lobby').onsubmit=e=>e.preventDefault();
+$('#lobby').onclick=async e=>{const a=e.target.closest('button')?.dataset.l;if(!a)return;
+  if(a==='out')return net?leave():(setHash(''),show('start'));
+  if(a==='host'||a==='join'){const nm=clean($('#nm').value);if(!nm){$('#lm').textContent='Type your name first.';return $('#nm').focus()}const c=a==='host'?rid(8):($('#lobby').dataset.code||$('#rc').value.toUpperCase().replace(/[^A-Z0-9]/g,''));if(c.length!==8)return $('#lm').textContent='The room code has 8 letters and numbers.';return enter(c,a==='host',nm)}
+  if(a==='share'&&navigator.share){try{await navigator.share({title:'Jagga',text:`${net.name} invites you to a game of Jagga`,url:link()})}catch{}return}
+  if(a==='copy'||a==='share'){try{await navigator.clipboard.writeText(link());$('#lm').textContent='Link copied. Paste it into a chat.'}catch{$('#lm').textContent=link()}return}
+  if(a==='go'){const ps=[{n:net.name,id:me},...Object.entries(net.who).map(([id,w])=>({n:w.name,id}))].slice(0,4),bots=['Tenzin','Maya','Bikash'].filter(b=>!ps.some(p=>p.n===b));for(let i=0;i<bn&&ps.length<4;i++)ps.push({n:bots[i]||'Computer '+(i+1),bot:true});
+    const x=newGame(ps.map((p,k)=>({n:p.n,bot:!!p.bot,k})),+$('#ln').value);x.players.forEach((p,i)=>p.id=ps[i].id);x.room=net.code;x.gid=rid(8);x.n=0;net.since=Date.now();begin(x);cast([]);store.set('jagga-game',g)}};
+
 /* ---------- Interface ---------- */
 let tt;function toast(s,ms=2600){$('#toast').innerHTML=`<span>${esc(s)}</span>`;clearTimeout(tt);tt=setTimeout(()=>$('#toast').innerHTML='',ms)}
-let onClose=null,back=null;function sheet(h,close){onClose=close||null;if($('#veil').hidden)back=document.activeElement;$('#sheet').innerHTML=h+'<button id="x">Close</button>';$('#veil').hidden=false;$('#x').focus()}
-function shut(){if($('#veil').hidden)return;$('#veil').hidden=true;back?.focus?.();const f=onClose;onClose=null;f?.()}
+let sheetOf='',onClose=null,back=null;function sheet(h,close,kind='info'){sheetOf=kind;onClose=close||null;if($('#veil').hidden)back=document.activeElement;$('#sheet').innerHTML=h+'<button id="x">Close</button>';$('#veil').hidden=false;$('#x').focus()}
+function shut(silent){if($('#veil').hidden)return;$('#veil').hidden=true;back?.focus?.();const f=onClose;onClose=null;if(silent!==true){sheetOf='';f?.()}}
 $('#veil').onclick=e=>{if(e.target.id==='veil'||e.target.id==='x')shut()};addEventListener('keydown',e=>{if(e.key==='Escape')shut()});
 const ST=[['Player 1',0],['Tenzin',1],['Maya',1],['Bikash',2]];const conf=store.get('jagga-seats')||ST;
 $('#seats').innerHTML=conf.map(([n,b],i)=>`<div class="seat" style="--c:${PC[i]}"><i title="${TOK[i]}"></i><input id="n${i}" maxlength="14" value="${esc(n)}" aria-label="Name of player ${i+1}, ${TOK[i]}"><select id="b${i}" aria-label="Who plays ${TOK[i]}"><option value="0">Person</option><option value="1">Computer</option>${i>1?'<option value="2">Empty</option>':''}</select></div>`).join('');conf.forEach(([,b],i)=>$('#b'+i).value=b);
 const saved=store.get('jagga-game');if(saved&&saved.phase!=='over')$('#cont').hidden=false;
 function begin(old){if(old)g=old;else{const c=conf.map((_,i)=>[$('#n'+i).value.trim()||TOK[i],+$('#b'+i).value]);store.set('jagga-seats',c);g=newGame(c.flatMap(([n,b],k)=>b===2?[]:[{n,bot:b===1,k}]),+$('#len').value)}
-  g.ev=[];$('#start').hidden=true;$('#dock').hidden=$('#pl').hidden=false;orb.a=0;busy=false;had=null;syncBoard();draw();bots()}
-$('#start').onsubmit=e=>{e.preventDefault();begin()};$('#cont').onclick=()=>begin(saved);
-async function act(f){if(busy)return;busy=true;f(g);const ev=g.ev;g.ev=[];draw();const me=g;await play(ev);if(g!==me)return;busy=false;syncBoard();if(g.phase==='over')party();store.set('jagga-game',g);draw();
-  if(g.offer)return offer();bots()}
-let bt;function bots(){clearTimeout(bt);if(!g||busy||g.phase==='over'||!g.players[actor(g)].bot)return;bt=setTimeout(()=>{if(!busy&&$('#veil').hidden&&placed)act(botStep);else bots()},calm?350:g.phase==='auction'?550:850)}
+  g.ev=[];$('#start').hidden=$('#lobby').hidden=true;$('#dock').hidden=$('#pl').hidden=false;orb.a=0;busy=false;had=null;syncBoard();draw();g.offer?offer():bots()}
+$('#start').onsubmit=e=>{e.preventDefault();begin()};$('#cont').onclick=()=>resume();
+async function act(f){if(busy)return;busy=true;f(g);const ev=g.ev;g.ev=[];cast(ev);draw();const me=g;await play(ev);if(g!==me)return;busy=false;syncBoard();if(g.phase==='over')party();store.set('jagga-game',g);draw();if(sheetOf==='land'&&!$('#veil').hidden)local(actor(g))?manage():shut(true);
+  if(net?.pend)return take();if(g.offer)return offer();bots()}
+let bt;const auto=w=>g.players[w].bot||g.players[w].away;
+function bots(){clearTimeout(bt);if(!g||busy||net&&!net.host||g.phase==='over')return;if(g.offer){if(net&&g.players[g.offer.b].away)doIt2();return}if(!auto(actor(g)))return;bt=setTimeout(()=>{if(!g||g.offer||!auto(actor(g)))return;if(!busy&&(net||$('#veil').hidden&&placed))act(botStep);else bots()},calm?350:g.phase==='auction'?550:850)}
+const doIt2=()=>act(x=>A.answer(x,false));
 const btn=(a,l,c='',d='')=>`<button data-a="${a}" class="${c}" ${d}>${l}</button>`;
 function draw(){$('#bAR').textContent=mode==='3d'?'Play in AR':'Leave AR';if(!g)return;const w=actor(g),p=g.players[w];
   $('#pl').innerHTML=g.players.map((q,i)=>`<div class="${i===w?'on':''} ${q.out?'out':''}" style="--c:${PC[q.k]}"><span>${esc(q.n)}</span><b>${rs(q.cash)}</b></div>`).join('');
   const D=$('#dock');if(!placed){D.innerHTML=`<p><b>Point at a table or the floor.</b> ${mode==='xr'?'Move the phone slowly until the board appears.':'The board follows the centre of the screen.'}</p><div class="row">${btn('place','Place board here','go')}</div>`;return}
   const last=g.log[g.log.length-1]||`${g.players[0].n} goes first.`,t=T[p.pos];let m='',b='';
-  if(g.phase==='over'){m=`<b>${esc(g.players[g.win].n)} wins</b> with ${rs(worth(g,g.win))} in cash and land.`;b=btn('again','New game','go')}
+  if(g.phase==='over'){m=`<b>${esc(g.players[g.win].n)} wins</b> with ${rs(worth(g,g.win))} in cash and land.`;b=net&&!net.host?'':btn('again','New game','go')}
+  else if(net&&!net.host&&Date.now()-net.hostSeen>16000)m=`<b>Waiting for the host.</b> ${net.up?'Their phone may be locked or the game closed.':'Your connection dropped. Reconnecting…'}`;
   else if(busy)m='<b>'+esc(p.n)+"</b> is moving…";
+  else if(sent)m='Sending your move…';
+  else if(g.offer&&!local(g.offer.b))m=`Waiting for <b>${esc(g.players[g.offer.b].n)}</b> to answer the trade.`;
+  else if(!p.bot&&!local(w))m=`<b>${esc(p.n)}</b> is ${p.away?'offline, so the computer plays':'choosing…'}${g.players.some(q=>q.id===me)?'':' You are watching.'}`;
   else if(p.bot){m=`<b>${esc(p.n)}</b> is thinking…`}
   else{const more=btn('manage','My land')+btn('trade','Trade');
     if(g.phase==='roll'){m=`<b>${esc(p.n)}, your turn.</b> ${p.jail?`You are held at the checkpost (try ${p.jail} of 3). Roll a double to leave.`:g.again?'You rolled a double, so roll again.':''}`;b=btn('roll','Roll dice','go')+(p.jail?btn('fine','Pay Rs 50','',p.cash<FEE?'disabled':'')+(p.pass?btn('pass','Use pass'):''):'')+more}
@@ -477,10 +565,10 @@ function draw(){$('#bAR').textContent=mode==='3d'?'Play in AR':'Leave AR';if(!g)
     if(g.phase==='end'){m=`<b>${esc(p.n)}, anything else?</b> Build, trade, or end your turn.`;b=btn('next','End turn','go')+more}}
   D.innerHTML=`<p><small>${g.limit?`Round ${Math.min(g.round,g.limit)} of ${g.limit}`:`Round ${g.round}`}. ${esc(last)}</small>${m}</p>${b?`<div class="row">${b}</div>`:''}`}
 $('#dock').onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;
-  if(a==='place')return placeIt(),bots();if(a==='again'){store.set('jagga-game',null);g=null;$('#start').hidden=false;$('#cont').hidden=true;$('#dock').hidden=$('#pl').hidden=true;own3.clear();pieces.forEach(m=>m.visible=false);ring.visible=false;return}
+  if(a==='place')return placeIt(),bots();if(a==='again'&&net){store.set('jagga-game',null);toLobby();return beat()}if(a==='again'){store.set('jagga-game',null);g=null;$('#start').hidden=false;$('#cont').hidden=true;$('#dock').hidden=$('#pl').hidden=true;own3.clear();pieces.forEach(m=>m.visible=false);ring.visible=false;return}
   if(a==='manage')return manage();if(a==='trade')return trade();if(a==='deed')return deed(cur(g).pos);
-  if(a==='quit')return sheet(`<h2>Leave the game?</h2><p>${esc(cur(g).n)} will lose all cash and land.</p><div class="row"><button class="go" id="yes">Yes, declare bankruptcy</button></div>`),$('#yes').onclick=()=>{shut();act(A.bankrupt)};
-  act(a.startsWith('bid')?g=>A.bid(g,+a.slice(3)):A[a])};
+  if(a==='quit')return sheet(`<h2>Leave the game?</h2><p>${esc(cur(g).n)} will lose all cash and land.</p><div class="row"><button class="go" id="yes">Yes, declare bankruptcy</button></div>`),$('#yes').onclick=()=>{shut();doIt('bankrupt')};
+  a.startsWith('bid')?doIt('bid',+a.slice(3)):doIt(a)};
 const LV=['Rent','With 1 house','With 2 houses','With 3 houses','With 4 houses','With a hotel'];
 function deed(i){const t=T[i],o=g?.own[i];let h='';$('#sheet').onclick=null;
   if(t.g)h=t.r.map((r,k)=>`<p class="${o&&o.h===k?'on':''}"><span>${LV[k]}</span><span>${rs(r)}</span></p>`).join('')+`<p><span>Rent with the full colour set, no houses</span><span>${rs(t.r[0]*2)}</span></p><p><span>Each house or hotel</span><span>${rs(t.h)}</span></p><p><span>Other places in this set</span><span>${mates(i).filter(j=>j!==i).map(j=>T[j].n).join(', ')}</span></p>`;
@@ -489,8 +577,8 @@ function deed(i){const t=T[i],o=g?.own[i];let h='';$('#sheet').onclick=null;
   else h=`<div>${{start:'Collect Rs 200 each time you pass.',news:'Draw a news card and do what it says.',tax:'Pay Rs 120 to the bank.',jail:'Nothing happens if you land here. If you are sent here, roll a double, pay Rs 50 or use a pass.',rest:'A tree and a stone seat. Nothing happens.',goto:'Go straight to the checkpost without passing Start.'}[t.t]}</div>`;
   sheet(`<h2>${t.n}</h2><div class="deed" style="--c:${t.g?G[t.g][0]:'#1b2f7c'}">${t.p?`<p><span>Price</span><span>${rs(t.p)}</span></p><p><span>Owner</span><span>${o?esc(g.players[o.o].n)+(o.m?' (mortgaged, no rent)':''):'For sale'}</span></p>`:''}${h}</div>`,bots)}
 function manage(){const w=actor(g),l=mine(g,w).sort((a,b)=>a-b);const b=(a,i,s,ok)=>ok?`<button data-m="${a}" data-i="${i}">${s}</button>`:'';
-  sheet(`<h2>My land</h2><p>${rs(g.players[w].cash)} in cash, ${rs(worth(g,w))} in total.</p>${l.map(i=>{const t=T[i],o=g.own[i];return`<div class="li"><i style="--c:${t.g?G[t.g][0]:'#1b2f7c'}"></i><span><b>${t.n}</b><small>${o.m?'Mortgaged':o.h===5?'Hotel':o.h?`${o.h} house${o.h>1?'s':''}`:t.g&&fullSet(g,i)?'Full set, ready to build':'Rent '+(t.t==='util'?'depends on dice':rs(rent(g,i)))}</small></span>${b('build',i,'Build '+rs(t.h||0),A.canBuild(g,i))}${b('sell',i,'Sell building +'+rs((t.h||0)/2),A.canSell(g,i))}${b('mort',i,'Mortgage +'+rs(t.p/2),A.canMort(g,i))}${b('redeem',i,'Redeem '+rs(Math.ceil(t.p*.55)),o.m&&g.players[w].cash>=Math.ceil(t.p*.55))}</div>`}).join('')||'<p>You own nothing yet. Land on a place to buy it.</p>'}`);
-  $('#sheet').onclick=e=>{const d=e.target.dataset;if(!d.m)return;A[d.m](g,+d.i);syncBoard();store.set('jagga-game',g);draw();manage()}}
+  sheet(`<h2>My land</h2><p>${rs(g.players[w].cash)} in cash, ${rs(worth(g,w))} in total.</p>${l.map(i=>{const t=T[i],o=g.own[i];return`<div class="li"><i style="--c:${t.g?G[t.g][0]:'#1b2f7c'}"></i><span><b>${t.n}</b><small>${o.m?'Mortgaged':o.h===5?'Hotel':o.h?`${o.h} house${o.h>1?'s':''}`:t.g&&fullSet(g,i)?'Full set, ready to build':'Rent '+(t.t==='util'?'depends on dice':rs(rent(g,i)))}</small></span>${b('build',i,'Build '+rs(t.h||0),A.canBuild(g,i))}${b('sell',i,'Sell building +'+rs((t.h||0)/2),A.canSell(g,i))}${b('mort',i,'Mortgage +'+rs(t.p/2),A.canMort(g,i))}${b('redeem',i,'Redeem '+rs(Math.ceil(t.p*.55)),o.m&&g.players[w].cash>=Math.ceil(t.p*.55))}</div>`}).join('')||'<p>You own nothing yet. Land on a place to buy it.</p>'}`,null,'land');
+  $('#sheet').onclick=e=>{const d=e.target.dataset;if(!d.m)return;doIt(d.m,+d.i)}}
 const names=l=>l.map(i=>T[i].n).join(', ');
 const side=(l,c)=>[l.length?names(l):'',c?rs(c):''].filter(Boolean).join(' and ')||'nothing';
 function trade(to){const a=g.turn,ot=g.players.flatMap((p,i)=>i!==a&&!p.out?[i]:[]),b=to??ot[0];$('#sheet').onclick=null;
@@ -498,22 +586,24 @@ function trade(to){const a=g.turn,ot=g.players.flatMap((p,i)=>i!==a&&!p.out?[i]:
   sheet(`<h2>Offer a trade</h2><label for="who">With <select id="who">${ot.map(i=>`<option value="${i}" ${i===b?'selected':''}>${esc(g.players[i].n)} (${rs(g.players[i].cash)})</option>`).join('')}</select></label>
   <h3>You give</h3>${list(a,'g')}<label for="cg">Cash <input id="cg" type="number" inputmode="numeric" min="0" step="10" value="0"></label>
   <h3>You get</h3>${list(b,'t')}<label for="ct">Cash <input id="ct" type="number" inputmode="numeric" min="0" step="10" value="0"></label>
-  <p id="msg" role="status"></p><div class="row"><button class="go" id="send">Send offer</button></div>`);
+  <p id="msg" role="status"></p><div class="row"><button class="go" id="send">Send offer</button></div>`,null,'trade');
   $('#who').onchange=e=>trade(+e.target.value);
   $('#send').onclick=()=>{const q=k=>[...document.querySelectorAll(`#sheet [data-${k}]:checked`)].map(x=>+x.dataset[k]),n=s=>Math.max(0,Math.floor(+$(s).value||0)),f={a,b,give:q('g'),get:q('t'),cash:n('#cg')-n('#ct')};
     if(!A.okTrade(g,f))return $('#msg').textContent='That does not work yet. Tick at least one place, and check that both sides have enough cash.';
-    if(g.players[b].bot){if(!likes(g,f))return $('#msg').textContent=`${g.players[b].n} says no. Try offering more.`;shut();act(g=>A.trade(g,f));toast(`${g.players[b].n} accepts.`)}else ask(f)}}
+    if(g.players[b].bot){if(!likes(g,f))return $('#msg').textContent=`${g.players[b].n} says no. Try offering more.`;toast(`${g.players[b].n} accepts.`)}shut();doIt('offer',f)}}
 function ask(f,done){const A1=g.players[f.a],B=g.players[f.b];let yes=false;$('#sheet').onclick=null;
-  sheet(`<h2>${esc(B.n)}, accept this trade?</h2><p>${esc(A1.n)} offers <b>${side(f.give,Math.max(0,f.cash))}</b> for your <b>${side(f.get,Math.max(0,-f.cash))}</b>.</p><div class="row"><button class="go" id="yes">Accept</button><button id="no">Decline</button></div>`,()=>{g.offer=null;if(yes)act(g=>A.trade(g,f));else{say(g,`${B.n} declines the trade.`);draw();bots()}});
+  sheet(`<h2>${esc(B.n)}, accept this trade?</h2><p>${esc(A1.n)} offers <b>${side(f.give,Math.max(0,f.cash))}</b> for your <b>${side(f.get,Math.max(0,-f.cash))}</b>.</p><div class="row"><button class="go" id="yes">Accept</button><button id="no">Decline</button></div>`,()=>doIt('answer',yes),'ask');
   $('#yes').onclick=()=>{yes=true;shut()};$('#no').onclick=shut}
-const offer=()=>ask(g.offer);
-const rules=()=>{$('#sheet').onclick=null;sheet(`<h2>How to play</h2><ul><li>Everyone starts with Rs 1,500. Roll two dice and move. Passing Start pays Rs 200.</li><li>Land on a free place to buy it. If you don't, it goes to auction.</li><li>Land on someone else's place and you pay rent.</li><li>Own every place of one colour to double its rent and start building. Build evenly: up to four houses, then a hotel.</li><li>A double gives you another roll. Three in a row sends you to the checkpost.</li><li>At the checkpost, roll a double, pay Rs 50 or use a pass. On the third failed try you must pay.</li><li>Short of cash? Sell buildings for half price, mortgage land for half price, or trade. If you still can't pay, you are out.</li><li>Win by being the last one standing, or the richest when the rounds run out.</li></ul><h3>Controls</h3><p>Drag to turn the board, pinch or scroll to zoom, tap a place for its rents. In AR on iPhone, stay in one spot and look around; drag and pinch to move the board. On Android phones with full AR support you can walk around it. In AR on iPhone the board takes its light and reflections from your camera.</p>`,bots)};
+const offer=()=>{if(local(g.offer.b))ask(g.offer);else bots()};
+const rules=()=>{$('#sheet').onclick=null;sheet(`<h2>How to play</h2><ul><li>Everyone starts with Rs 1,500. Roll two dice and move. Passing Start pays Rs 200.</li><li>Land on a free place to buy it. If you don't, it goes to auction.</li><li>Land on someone else's place and you pay rent.</li><li>Own every place of one colour to double its rent and start building. Build evenly: up to four houses, then a hotel.</li><li>A double gives you another roll. Three in a row sends you to the checkpost.</li><li>At the checkpost, roll a double, pay Rs 50 or use a pass. On the third failed try you must pay.</li><li>Short of cash? Sell buildings for half price, mortgage land for half price, or trade. If you still can't pay, you are out.</li><li>Win by being the last one standing, or the richest when the rounds run out.</li></ul><h3>Controls</h3><p>Drag to turn the board, pinch or scroll to zoom, tap a place for its rents. In AR on iPhone, stay in one spot and look around; drag and pinch to move the board. On Android phones with full AR support you can walk around it. In AR on iPhone the board takes its light and reflections from your camera.</p><h3>Playing online</h3><p>One person creates a room and shares the link. Up to four people play, each on their own phone. The host must keep the game open, because their phone runs it. If someone drops out, the computer plays for them until they come back.</p>`,bots)};
 const logs=()=>{$('#sheet').onclick=null;sheet(`<h2>Game log</h2>${g?.log.length?'<ul>'+[...g.log].reverse().map(s=>`<li>${esc(s)}</li>`).join('')+'</ul>':'<p>Nothing has happened yet.</p>'}`,bots)};
 $('#bAR').onclick=startAR;
-$('#bMenu').onclick=()=>{$('#sheet').onclick=null;sheet(`<h2>Menu</h2><label for="lt">Light <select id="lt"><option value="auto">Follows the time of day</option><option value="day">Daylight</option><option value="evening">Evening sun</option><option value="night">Night, by lamp</option></select></label><label style="min-height:52px"><input type="checkbox" id="sd" ${mute?'':'checked'}> Sound effects</label><div class="row"><button id="mR">How to play</button><button id="mL">Game log</button></div>`,bots);
-  $('#lt').value=lightSet;$('#lt').onchange=e=>{lightSet=e.target.value;store.set('jagga-light',lightSet);relight(1)};$('#sd').onchange=e=>{mute=!e.target.checked;store.set('jagga-mute',mute)};$('#mR').onclick=rules;$('#mL').onclick=logs};
+$('#bMenu').onclick=()=>{$('#sheet').onclick=null;sheet(`<h2>Menu</h2><label for="lt">Light <select id="lt"><option value="auto">Follows the time of day</option><option value="day">Daylight</option><option value="evening">Evening sun</option><option value="night">Night, by lamp</option></select></label><label style="min-height:52px"><input type="checkbox" id="sd" ${mute?'':'checked'}> Sound effects</label><div class="row"><button id="mR">How to play</button><button id="mL">Game log</button>${net?'<button id="mO">Leave room</button>':''}</div>${net?`<p style="margin:10px 0 0">Room ${net.code.slice(0,4)} ${net.code.slice(4)}. ${net.host?'You are the host, so keep this page open. If you leave, the game ends for everyone.':'If you leave, the computer plays for you.'}</p>`:''}`,bots);
+  $('#lt').value=lightSet;$('#lt').onchange=e=>{lightSet=e.target.value;store.set('jagga-light',lightSet);relight(1)};$('#sd').onchange=e=>{mute=!e.target.checked;store.set('jagga-mute',mute)};$('#mR').onclick=rules;$('#mL').onclick=logs;if(net)$('#mO').onclick=()=>{shut(true);leave()}};
+$('#onl').onclick=()=>online();
 window.claude?.hot?.snapshot?.(()=>({g:busy?null:g}));
-const boot=d=>{if(d?.g)return begin(d.g);const t=store.get('jagga-ar');if(t&&Date.now()-t<120000&&saved){store.set('jagga-ar',0);begin(saved);toast('Tap Play in AR once more to start the camera.',5000)}};
+const resume=()=>{if(saved.room&&!window.claude){enter(saved.room,true,saved.players.find(p=>p.id===me)?.n||'Host').then(()=>cast([]));begin(saved)}else begin(saved)};
+const boot=d=>{const rc=/^#room-([A-Z0-9]{8})$/.exec(location.hash)?.[1];if(rc&&!window.claude){if(store.get('jagga-host')===rc){if(saved?.room===rc&&saved.phase!=='over')return resume();return enter(rc,true,store.get('jagga-name')||'Host')}if(store.get('jagga-joined')===rc&&store.get('jagga-name'))return enter(rc,false,store.get('jagga-name'));return online(rc)}if(d?.g)return begin(d.g);const t=store.get('jagga-ar');if(t&&Date.now()-t<120000&&saved){store.set('jagga-ar',0);resume();toast('Tap Play in AR once more to start the camera.',5000)}};
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
 }
 </script>
